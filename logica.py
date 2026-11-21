@@ -776,3 +776,117 @@ def cambiar_estado(objetivo, activo, usuario_session):
         return None, ["No se pudo guardar el cambio en la base de datos."], 500
 
     return {"usuario": persona["usuario"], "activo": activo}, [], 200
+
+# Expediente
+ROLES_REGISTRAN_DOCUMENTOS = ("Ejecutivo de trafico", "Agente aduanal", "Administrador")
+ROLES_VEN_COTEJO = ("Ejecutivo de trafico", "Agente aduanal", "Gerencia / Finanzas", "Administrador")
+ROLES_VEN_COSTEO = ("Agente aduanal", "Gerencia / Finanzas", "Administrador")
+
+def _puede_modificar_expediente(embarque, rol):
+    if rol not in ROLES_REGISTRAN_DOCUMENTOS:
+        return False
+    if rol == "Administrador":
+        return True
+    return embarque["estatus"] != datos.ESTATUS[4]
+
+def armar_expediente(id_embarque, rol):
+    embarque = buscar_embarque(id_embarque)
+    if embarque is None:
+        return None
+
+    ver_cotejo = rol in ROLES_VEN_COTEJO
+    ver_costeo = rol in ROLES_VEN_COSTEO
+
+    datos_generales = {
+        "id": embarque["id"],
+        "contenedor": embarque["contenedor"],
+        "origen": embarque["origen"],
+        "puerto_destino": embarque["puerto_destino"],
+        "naviera": embarque["naviera"],
+        "estatus": embarque["estatus"],
+        "fecha_salida": embarque["fecha_salida"],
+        "eta": embarque["eta"],
+        "fecha_arribo": embarque["fecha_arribo"],
+    }
+
+    if ver_costeo:
+        datos_generales["flete"] = embarque["flete"]
+        datos_generales["honorarios"] = embarque["honorarios"]
+
+    expediente = {
+        "id": embarque["id"],
+        "embarque": datos_generales,
+        "historial": datos.listar_historial(id_embarque),
+        "recepcion": obtener_recepcion_completa(id_embarque),
+        "tipos": datos.TIPOS_DOCUMENTO,
+        "puede_registrar": _puede_modificar_expediente(embarque, rol),
+    }
+
+    if ver_cotejo:
+        expediente["validacion"] = validar_embarque(id_embarque)
+        documentos = datos.listar_documentos(id_embarque)
+        expediente["documentos"] = documentos
+        faltantes = [t for t in datos.TIPOS_DOCUMENTO if t not in documentos]
+        expediente["completitud"] = {
+            "registrados": len(documentos),
+            "total": len(datos.TIPOS_DOCUMENTO),
+            "faltantes": faltantes,
+        }
+
+    if ver_costeo:
+        expediente["costeo"] = calcular_costeo(id_embarque)
+
+    return expediente
+
+def registrar_documento(id_embarque, recibido, rol, usuario):
+    embarque = buscar_embarque(id_embarque)
+    if embarque is None:
+        return None, ["El embarque no existe."], 404
+    if not _puede_modificar_expediente(embarque, rol):
+        return None, ["El expediente de un embarque entregado solo lo midifica el Administrador."], 403
+
+    recibido = recibido or {}
+    tipo = recibido.get("tipo")
+    folio = _texto(recibido.get("folio"))
+    fecha = recibido.get("fecha")
+    observaciones = _texto(recibido.get("obeservaciones"))
+    errores = []
+
+    if tipo not in datos.TIPOS_DOCUMENTO:
+        errores.append("El tipo de documento no es valido")
+    if len(folio) < 1 or len(folio) > 50:
+        errores.append("El folio es obligatorio (maximo 50 caracteres)")
+    if not _fecha_valida(fecha):
+        errores.append("La fecha no es valida")
+    elif fecha > datos.fecha_referencia():
+        errores.append("La fecha no puede ser futura")
+    if len(observaciones) > 200:
+        errores.append("Las observaciones no pueden pasar de 200 caracteres")
+    if errores:
+        return None, errores, 400
+
+    try:
+        id_usuario = datos.obtener_id_usuario(usuario)
+        datos.guardar_documento(id_embarque, tipo, folio, fecha, observaciones, id_usuario)
+    except Exception:
+        traceback.print_exc()
+        return None, ["No se puede guardar el documento en la base de datos."], 500
+
+    return {"tipo": tipo}, [], 200
+
+def eliminar_documento(id_embarque, tipo, rol):
+    embarque = buscar_embarque(id_embarque)
+    if embarque is None:
+        return ["El embarque no existe."], 404
+    if not _puede_modificar_expediente(embarque, rol):
+        return["El expediente de un embarque entregado solo lo modifica el Administrador."], 403
+    if tipo not in datos.listar_documentos(id_embarque):
+        return["El documento no esta registrado."], 404
+
+    try:
+        datos.eliminar_documento(id_embarque, tipo)
+    except Exception:
+        traceback.print_exc()
+        return["No se pudo eliminar el documento de la base de datos."], 500
+
+    return [], 200

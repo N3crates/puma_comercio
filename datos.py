@@ -352,3 +352,46 @@ def cambiar_estado_usuario(usuario, activo):
     finally:
         cur.close()
         conexion.close()
+
+# Expediente documentos del embarque
+TIPOS_DOCUMENTO = ["Factura comercial", "Lista de empaque", "Certificado de origen", "Conocimiento de embarque", "Pedimento"]
+
+def listar_documentos(id_embarque):
+    sql = "SELECT d.tipo_documento, d.folio, d.fecha_documento, d.observaciones, d.fecha_registro, u.nombre AS usuario FROM documentos_embarque d LEFT JOIN usuarios u ON u.id_usuario = d.id_usuario WHERE d.id_embarque = %s"
+    resultado = {}
+    for f in _consultar(sql, (id_embarque, )):
+        resultado[f["tipo_documento"]] = {
+            "folio": f["folio"],
+            "fecha": f["fecha_documento"].isoformat(),
+            "observaciones": f["observaciones"] or "",
+            "usuario": f["usuario"] or "Sistema",
+            "registrado": f["fecha_registro"].strftime("%Y-%m-%d"),
+        }
+    return resultado
+
+def guardar_documento(id_embarque, tipo, folio, fecha, observaciones, id_usuario):
+    conexion = _conectar()
+    cur = conexion.cursor()
+    try:
+        sql = "INSERT INTO documentos_embarque (id_embarque, tipo_documento, folio, fecha_documento, observaciones, id_usuario) VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE folio = VALUES(folio), fecha_documento = VALUES(fecha_documento), observaciones = VALUES(observaciones), id_usuario = VALUES(id_usuario), fecha_registro = CURRENT_TIMESTAMP"
+        cur.execute(sql, (id_embarque, tipo, folio, fecha, observaciones or None, id_usuario))
+        conexion.commit()
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        cur.close()
+        conexion.close()
+
+def eliminar_documento(id_embarque, tipo):
+    conexion = _conectar()
+    cur = conexion.cursor()
+    try:
+        cur.execute("DELETE FROM documentos_embarque WHERE id_embarque = %s AND tipo_documento = %s", (id_embarque, tipo))
+        conexion.commit()
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        cur.close
+        conexion.close()

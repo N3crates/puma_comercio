@@ -340,5 +340,31 @@ def api_estado_usuario(usuario):
 def usuarios():
     return render_template("usuarios.html")
 
+# Expedinete
+@app.route("/api/expediente/<id_embarque>", methods=["GET"])
+@rol_requerido(*datos.ROLES)
+def api_expediente(id_embarque):
+    expediente = logica.armar_expediente(id_embarque, session["rol"])
+    if expediente is None:
+        return jsonify({"ok": False, "mensajes": ["El embarque no existe."]}), 404
+    return jsonify({"ok": True, "expediente": expediente}), 200
+
+@app.route("/api/expediente/<id_embarque>/documentos", methods=["PUT"])
+@rol_requerido("Ejecutivo de trafico", "Agente aduanal")
+def api_guardar_documento(id_embarque):
+    recibido = request.get_json(silent=True) or {}
+    resultado, errores, codigo = logica.registrar_documento(id_embarque, recibido, session["rol"], session["usuario"])
+    if errores:
+        return jsonify({"ok": False, "mensajes": errores}), codigo
+    return jsonify({"ok": True, "mensajes": [resultado["tipo"] + "registrado correctamente."]}), 200
+
+@app.route("/api/expediente/<id_embarque>/documentos/<tipo>", methods=["DELETE"])
+@rol_requerido("Ejecutivo de trafico", "Agente aduanal")
+def api_eliminar_documento(id_embarque, tipo):
+    errores, codigo = logica.eliminar_documento(id_embarque, tipo, session["rol"])
+    if errores:
+        return jsonify({"ok": False, "mensajes": errores}), codigo
+    return jsonify({"ok": True, "mensajes": [tipo + " eliminado del expediente."]}), 200
+
 if __name__ == "__main__":
     app.run(debug=True)
