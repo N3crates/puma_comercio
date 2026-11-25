@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block titulo %}Expediente{% endblock %}
+
+{% block contenido %}
+    <div id="datos-pagina" data-id="{{ id_embarque }}"></div>
+    <div class="acciones no-imprimir">
+        <a href="/embarques" class="boton boton-claro">Volver a embarques</a>
+        <button type="button" id="boton-imprimir" class="boton boton-principal">Imprimir expediente</button>
+    </div>
+    <h2 id="titulo-expediente">Expediente</h2>
+    <div id="contenido-expediente" class="oculto">
+        <section class="seccion">
+            <h3>Datos generales</h3>
+            <div id="datos-ficha" class="ficha-grid"></div>
+        </section>
+        <section class="seccion" id="seccion-completitud">
+            <h3>Completitud del expediente</h3>
+            <p id="texto-completitud" class="nota-eta"></p>
+            <p id="texto-faltantes"></p>
+        </section>
+        <section class="seccion" id="seccion-documentos">
+            <h3>Documentos</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Documento</th>
+                            <th>Estado</th>
+                            <th>Folio</th>
+                            <th>Fecha</th>
+                            <th>Observaciones</th>
+                            <th>Registró</th>
+                            <th class="no-imprimir">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-documentos"></tbody>
+                </table>
+            </div>
+            <form id="form-documento" class="panel panel-ancho oculto no-imprimir">
+                <h3>Registrar o actualizar un documento</h3>
+                <div class="rejilla">
+                    <div>
+                        <label for="doc-tipo">Documento</label>
+                        <select id="doc-tipo"></select>
+                    </div>
+                    <div>
+                        <label for="doc-folio">Folio o número</label>
+                        <input type="text" id="doc-folio" maxlength="50">
+                    </div>
+                    <div>
+                        <label for="doc-fecha">Fecha del documento</label>
+                        <input type="date" id="doc-fecha">
+                    </div>
+                    <div>
+                        <label for="doc-observaciones">Observaciones (opcional)</label>
+                        <input type="text" id="doc-observaciones" maxlength="200">
+                    </div>
+                </div>
+                <div class="acciones">
+                    <button type="submit" class="boton boton-principal">Guardar documento</button>
+                    <button type="button" id="boton-limpiar-doc" class="boton boton-claro">Limpiar</button>
+                </div>
+            </form>
+        </section>
+        <section class="seccion" id="seccion-cotejo">
+            <h3>Cotejo pedido contra factura</h3>
+            <p id="texto-cotejo" class="nota-eta"></p>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Pedido</th>
+                            <th>Factura</th>
+                            <th>Diferencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-cotejo"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="seccion" id="seccion-costeo">
+            <h3>Costeo de importación</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Cant.</th>
+                            <th>Fracción</th>
+                            <th>Valor origen</th>
+                            <th>Flete</th>
+                            <th>Honorarios</th>
+                            <th>IGI</th>
+                            <th>DTA</th>
+                            <th>Costo aterrizado</th>
+                            <th>Por pieza (USD)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-costeo"></tbody>
+                </table>
+            </div>
+            <div class="total" id="total-costeo"></div>
+        </section>
+        <section class="seccion">
+            <h3>Historial de estatus</h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Estatus</th>
+                            <th>Usuario</th>
+                            <th>Comentario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-historial"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="seccion">
+            <h3>Recepción en el centro de distribución</h3>
+            <p id="texto-recepcion" class="nota-eta"></p>
+            <div id="tabla-recepcion" style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Descripción</th>
+                            <th>Facturada</th>
+                            <th>Recibida</th>
+                            <th>Dañada</th>
+                            <th>Diferencia</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-recepcion"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/expediente.js') }}"></script>
+{% endblock %}

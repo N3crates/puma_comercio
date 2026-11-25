@@ -316,3 +316,54 @@ td input[type="number"]{
 .fila-inactiva td.usuario-inactivo{
     color: var(--rojo);
 }
+
+/* Expediente e impresion */
+.seccion{
+    margin-bottom: 28px;
+}
+
+.seccion h3{
+    border-bottom: 2px solid var(--negro);
+    padding-bottom: 4px;
+}
+
+@media print{
+    .encabezado, 
+    
+    .menu, 
+    
+    .no-imprimir, 
+    
+    #mensaje{
+        display: none !important;
+    }
+
+    body{
+        background: #ffffff;
+    }
+
+    .contenido{
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    .seccion{
+        page-break-inside: avoid;
+    }
+
+    table{
+        font-size: 0.8rem;
+    }
+
+    th{
+        background: #dddddd;
+        color: #000000 !important;
+    }
+
+    .total{
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: 1px solid #000000;
+    }
+}

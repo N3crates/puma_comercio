@@ -22,8 +22,7 @@ function crearBoton(texto, clase, accion){
 }
 
 async function cargarEmbarques() {
-    const url = "/api/embarques?estatus=" + encodeURIComponent(filtroEstatus.value) +
-                "&buscar=" + encodeURIComponent(filtroBuscar.value)
+    const url = "/api/embarques?estatus=" + encodeURIComponent(filtroEstatus.value) + "&buscar=" + encodeURIComponent(filtroBuscar.value)
     const respuesta = await enviarJSON(url, "GET")
 
     if (!respuesta.datos.ok) {
@@ -50,6 +49,9 @@ async function cargarEmbarques() {
         })
 
         const acciones = document.createElement("td")
+        acciones.appendChild(crearBoton("Expediente", "boton-claro", function(){
+            window.location.href = "/expediente/" + encodeURIComponent(e.id)
+        }))
         acciones.appendChild(crearBoton("Historial", "boton-claro", function(){
             mostrarHistorial(e.id)
         }))

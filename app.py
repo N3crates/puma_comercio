@@ -366,5 +366,10 @@ def api_eliminar_documento(id_embarque, tipo):
         return jsonify({"ok": False, "mensajes": errores}), codigo
     return jsonify({"ok": True, "mensajes": [tipo + " eliminado del expediente."]}), 200
 
+@app.route("/expediente/<id_embarque>")
+@rol_requerido(*datos.ROLES)
+def pagina_expediente(id_embarque):
+    return render_template("expediente.html", id_embarque=id_embarque)
+
 if __name__ == "__main__":
     app.run(debug=True)
