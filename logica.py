@@ -890,3 +890,92 @@ def eliminar_documento(id_embarque, tipo, rol):
         return["No se pudo eliminar el documento de la base de datos."], 500
 
     return [], 200
+
+REPORTES = {
+    "costos": "costos aterrizados por pieza",
+    "demoras": "Demoras en puerto",
+    "discrepancias": "Discrepancias",
+}
+
+def _embarques_para_reporte(estatus):
+    lista = datos.listar_embarques()
+    if estatus:
+        lista = [e for e in lista if e["estatus"] == estatus]
+    return lista
+
+def _reporte_costos(lista):
+    columnas = ["Embarque", "Contenedor", "Estatus", "SKU", "Cantidad", "Costo por pieza (USD)",
+                "Costo por pieza (MXN)", "Costo aterrizado (USD)"]
+
+    filas = []
+    total = 0.0
+    for e in lista:
+        costeo = calcular_costeo(e["id"])
+        for f in costeo["filas"]:
+            filas.append([e["id"], e["contenedor"], e["estatus"], f["sku"], f["cantidad"],
+                         f["por_pieza_usd"], f["por_pieza_mxn"], f["aterrizado"]])
+            total += f["aterrizado"]
+    resumen = "Costeo aterrizado total: USD " + format(total, ".2f") + " en " + str(len(filas)) + " renglon(es)."
+    return columnas, filas, resumen
+
+def _reporte_demoras(lista):
+    columnas = ["Embarque", "Contenedor", "Puerto", "Estatus", "Fecha de arribo",
+                "Dias en puerto", "Dias de demora", "Costo de demora (USD)"]
+    filas = []
+    total = 0
+    for e in lista:
+        if not e["fecha_arribo"]:
+            continue
+        ficha = calcular_ficha_rastreo(e)
+        filas.append([e["id"], e["contenedor"], e["puerto_destino"], e["estatus"], e["fecha_arribo"],
+                      ficha["dias_puerto"], ficha["dias_demora"], ficha["costo_demora"]])
+        total += ficha["costo_demora"]
+    resumen = "Costo de demora acumulado: USD " + str(total) + " en " + str(len(filas)) + " embarque(s) que llegaron a puerto."
+    return columnas, filas, resumen
+
+def _reporte_discrepancias(lista):
+    columnas = ["Embarque", "Contenedor", "Estatus", "SKU", "Pedido", "Factura", "Diferencia pedido-factura",
+                "Estado del cotejo", "Recibida", "Dañada", "Estado de la recepcion"]
+    filas = []
+    embarques_con_diferencias = set()
+    for e in lista:
+        cotejo = validar_embarque(e["id"])
+        recepcion = obtener_recepcion_completa(e["id"])
+        recibidas = {}
+
+        if recepcion and recepcion["registrada"]:
+            for r in recepcion["filas"]:
+                recibidas[r["sku"]] = r
+        for f in cotejo["filas"]:
+            r = recibidas.get(f["sku"])
+            estado_recepcion = r["estado"] if r else ""
+            if f["estado"] == "Coincide" and estado_recepcion in ("", "Coincide"):
+                continue
+            filas.append([e["id"], e["contenedor"], e["estatus"], f["sku"], f["pedido"], f["factura"],
+                          f["diferencia"], f["estado"], r["recibida"] if r else "", r["danada"] if r else "", estado_recepcion])
+            embarques_con_diferencias.add(e["id"])
+    resumen = str(len(filas)) + " diferencia(s) en " + str(len(embarques_con_diferencias)) + " embarque(s)."
+    return columnas, filas, resumen
+
+def generar_reporte(nombre, estatus):
+    if nombre not in REPORTES:
+        return None, ["El reporte no existe."], 404
+    estatus = (estatus or "").strip()
+    if estatus and estatus not in datos.ESTATUS:
+        return None, ["El estatus no es valido."], 400
+
+    lista = _embarques_para_reporte(estatus)
+    if nombre == "costos":
+        columnas, filas, resumen = _reporte_costos(lista)
+    elif nombre == "demoras":
+        columnas, filas, resumen = _reporte_demoras(lista)
+    else:
+        columnas, filas, resumen = _reporte_discrepancias(lista)
+
+    return {
+        "nombre": nombre,
+        "titulo": REPORTES[nombre],
+        "columnas": columnas,
+        "filas": filas,
+        "resumen": resumen
+    }, [], 200

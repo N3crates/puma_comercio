@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reportes{% endblock %}
+
+{% block contenido %}
+    <h2>Reportes</h2>
+    <p>Genera un reporte en pantalla y exportalo a CSV para abrirlo en Excel.</p>
+    <div class="panel panel-ancho">
+        <div class="rejilla">
+            <div>
+                <label for="selector-reporte">
+                    Reporte
+                </label>
+                <select id="selector-reporte">
+                    <option value="costos">
+                        Costo aterrizado por pieza
+                    </option>
+                    <option value="demoras">
+                        Demoras en puerto
+                    </option>
+                    <option value="discrepancias">
+                        Discrepancias
+                    </option>
+                </select>
+            </div>
+            <div>
+                <label for="filtro-estatus">
+                    Estatus del embarque
+                </label>
+                <select id="filtro-estatus">
+                    <option value="">Todos</option>
+                    {% for s in estatus %}
+                        <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="acciones">
+            <button type="button" id="boton-generar" class="boton boton-principal">
+                Generar reporte
+            </button>
+            <button type="button" id="boton-csv" class="boton boton-claro">
+                Exportar a CSV
+            </button>
+        </div>
+    </div>
+    <div id="zona-reporte" class="oculto">
+        <h3 id="titulo-reporte"></h3>
+        <p id="resumen-reporte" class="nota-eta"></p>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr id="cabecera-reporte"></tr>
+                </thead>
+                <tbody id="cuerpo-reporte"></tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/reportes.js') }}"></script>
+{% endblock %}
