@@ -11,6 +11,11 @@ app = Flask(__name__)
 
 app.secret_key = "clave-secreta-simulacion-puma"
 
+def _respuesta_error(codigo, titulo, mensaje):
+    if request.path.startswith("/api"):
+        return jsonify({"ok": False, "mensajes": [mensaje]}), codigo
+    return render_template("error.html", codigo=codigo, titulo=titulo, mensaje=mensaje), codigo
+
 @app.before_request
 def revisar_session():
     if request.endpoint is None or request.endpoint == "static":
@@ -41,9 +46,7 @@ def rol_requerido(*roles_permetidos):
             # El rol tiene permiso
             rol = session["rol"]
             if rol != "Administrador" and rol not in roles_permetidos:
-                mensaje = "Acceso no permitido para tu rol."
-                if es_api:
-                    return jsonify({"ok": False, "mensajes": [mensaje]}), 403
+                return _respuesta_error(403, "Acceso no permitido", "Acceso no permitido para tu rol")
                 return mensaje, 403
 
             # Todo bien: Se ejecuta la ruta original
@@ -409,5 +412,17 @@ def api_reporte_csv(nombre):
     archivo = "reporte_" + nombre + "_" + datos.fecha_referencia() + ".csv"
     return Response("\ufeff" + salida.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=" + archivo})
 
+# Paginas de Error
+@app.errorhandler(404)
+def error_404(error):
+    return _respuesta_error(404, "Pagina no encontrada", "La direccion que buscas no existe.")
+
+@app.errorhandler(405)
+def error_405(error):
+    return _respuesta_error(405, "Metodo no permitido", "Esa direccion no acepta esta operación.")
+
+@app.errorhandler(500)
+def error_500(error):
+    return _respuesta_error(500, "Error del servidor", "Ocurrio un problema al procesar tu solicitud. Intente de nuevo.")
 if __name__ == "__main__":
     app.run(debug=True)

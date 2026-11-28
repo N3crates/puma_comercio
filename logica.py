@@ -283,6 +283,15 @@ def calcular_alertas(embarque):
                 "gravedad": "Media",
                 "detalle": str(rec["discrepancias"]) + " SKU(s) con diferencia o daños en el CD"
             })
+    if embarque["estatus"] in datos.ESTATUS[2:]:
+        registrados = datos.listar_documentos(embarque["id"])
+        faltan = len(datos.TIPOS_DOCUMENTO) - len(registrados)
+        if faltan > 0:
+            alertas.append({
+                "tipo": "Expediente incompleto",
+                "gravedad": "Baja",
+                "detalle": "Faltan " + str(faltan) + " de " + str(len(datos.TIPOS_DOCUMENTO)) + " documentos", 
+            })
     return alertas
 
 def resumen_dashboard():
