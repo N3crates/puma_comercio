@@ -1,7 +1,8 @@
 # Servidor Flask
-
+import csv
+import io
 from functools import wraps
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, jsonify, redirect, render_template, request, session, url_for
 
 import datos
 import logica
@@ -9,6 +10,11 @@ import logica
 app = Flask(__name__)
 
 app.secret_key = "clave-secreta-simulacion-puma"
+
+def _respuesta_error(codigo, titulo, mensaje):
+    if request.path.startswith("/api"):
+        return jsonify({"ok": False, "mensajes": [mensaje]}), codigo
+    return render_template("error.html", codigo=codigo, titulo=titulo, mensaje=mensaje), codigo
 
 @app.before_request
 def revisar_session():
@@ -40,9 +46,7 @@ def rol_requerido(*roles_permetidos):
             # El rol tiene permiso
             rol = session["rol"]
             if rol != "Administrador" and rol not in roles_permetidos:
-                mensaje = "Acceso no permitido para tu rol."
-                if es_api:
-                    return jsonify({"ok": False, "mensajes": [mensaje]}), 403
+                return _respuesta_error(403, "Acceso no permitido", "Acceso no permitido para tu rol")
                 return mensaje, 403
 
             # Todo bien: Se ejecuta la ruta original
@@ -371,5 +375,54 @@ def api_eliminar_documento(id_embarque, tipo):
 def pagina_expediente(id_embarque):
     return render_template("expediente.html", id_embarque=id_embarque)
 
+# ReEPORTES
+
+def _celda_csv(valor):
+    if isinstance(valor, str) and valor[:1] in ("=", "+", "-", "@"):
+        return "'" + valor
+    return valor
+
+@app.route("/reportes")
+@rol_requerido("Agente aduanal", "Gerencia / Finanzas")
+def reportes():
+    return render_template("reportes.html", estatus=datos.ESTATUS)
+
+@app.route("/api/reportes/<nombre>")
+@rol_requerido("Agente aduanal", "Gerencia / Finanzas")
+def api_reportes(nombre):
+    reporte, errores, codigo = logica.generar_reporte(nombre, request.args.get("estatus"))
+    if errores:
+        return jsonify({"ok": False, "mensajes": errores}), codigo
+    return jsonify({"ok": True, "reporte": reporte}), 200
+
+@app.route("/api/reportes/<nombre>/csv")
+@rol_requerido("Agente aduanal", "Gerencia / Finanzas")
+def api_reporte_csv(nombre):
+    reporte, errores, codigo = logica.generar_reporte(nombre, request.args.get("estatus"))
+    if errores:
+        return jsonify({"ok": False, "mensajes": errores}), codigo
+
+    salida = io.StringIO()
+    escritor = csv.writer(salida)
+    escritor.writerow(reporte["columnas"])
+    for fila in reporte["filas"]:
+        escritor.writerow([_celda_csv(v) for v in fila])
+    escritor.writerow([])
+    escritor.writerow([_celda_csv(reporte["resumen"])])
+    archivo = "reporte_" + nombre + "_" + datos.fecha_referencia() + ".csv"
+    return Response("\ufeff" + salida.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=" + archivo})
+
+# Paginas de Error
+@app.errorhandler(404)
+def error_404(error):
+    return _respuesta_error(404, "Pagina no encontrada", "La direccion que buscas no existe.")
+
+@app.errorhandler(405)
+def error_405(error):
+    return _respuesta_error(405, "Metodo no permitido", "Esa direccion no acepta esta operación.")
+
+@app.errorhandler(500)
+def error_500(error):
+    return _respuesta_error(500, "Error del servidor", "Ocurrio un problema al procesar tu solicitud. Intente de nuevo.")
 if __name__ == "__main__":
     app.run(debug=True)

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ codigo }} | PUMA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body class="pagina-login">
+    <div class="tarjeta-login">
+        <h1>{{ codigo }}</h1>
+        <p class="subtitulo">{{ titulo }}</p>
+        <p>{{ mensaje }}</p>
+        <a href="/" style="text-align: center;" class="boton boton-principal boton-ancho">
+            Volver al inicio
+        </a>
+    </div>
+</body>
+</html>
