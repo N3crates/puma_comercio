@@ -184,3 +184,27 @@ CREATE TABLE IF NOT EXISTS recepcion_detalle(
         ON UPDATE CASCADE
         ON DELETE RESTRICT
 );
+
+CREATE TABLE documentos_embarque(
+    id_documento INT AUTO_INCREMENT,
+    id_embarque VARCHAR(10) NOT NULL,
+    tipo_documento VARCHAR(40) NOT NULL,
+    folio VARCHAR(50) NOT NULL,
+    fecha_documento DATE NOT NULL,
+    observaciones VARCHAR(200) NULL,
+    id_usuario INT NULL,
+    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_documento),
+    CONSTRAINT uq_documento_tipo UNIQUE (id_embarque, tipo_documento),
+    CONSTRAINT chk_tipo_documento CHECK (tipo_documento IN ('Factura comercial', 'Lista de empaque', 'Certificado de origen', 'Conocimiento de embarque', 'Pedimento')),
+    CONSTRAINT fk_documento_embarque
+        FOREIGN KEY (id_embarque)
+        REFERENCES embarques (id_embarque)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_documento_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios (id_usuario)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
